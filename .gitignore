@@ -1,6 +1,9 @@
 .cache/
+local/
 payload/
 *.dll
+*.addon64
+*.exe
 *.zip
 *.rar
 *.7z

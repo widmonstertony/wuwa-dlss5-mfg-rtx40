@@ -1,38 +1,47 @@
-# Wuthering Waves (鸣潮) — DLSS 5 (Pre-SR) + RTX 40 Series 4× MFG
+# Wuthering Waves (鸣潮) — DLSS 5 Neural Rendering (ReShade 6.9.1 + RenoDX v6.5.3)
 
-Automated installer, tuned `OptiScaler.ini` preset, proxy DLL switcher, log checker, and one-click clean uninstaller for running **DLSS 5 Neural Rendering (Pre-SR)** simultaneously with **RTX 40 Series (Ada Lovelace) 4× Multi-Frame Generation (MFG)** in **Wuthering Waves (鸣潮)**.
+Verified, launcher-repair-safe installer, ReShade 6.9.1 updater, log inspector, and one-click clean uninstaller for running **NVIDIA DLSS 5 Neural Rendering (DLSS-NR)** in **Wuthering Waves (鸣潮)** on **RTX 40 / RTX 50 Series** GPUs.
 
-Built on top of upstream [`ShyVortex/dlss-unlocked`](https://github.com/ShyVortex/dlss-unlocked) (`NR-v0.10.17` / `OptiScaler-NR-PreSR-MFG v0.10.17`). **No proprietary NVIDIA DLLs or large binaries are hosted in this repository**—the installer fetches the official upstream release archive directly at install time.
+Based on the **ReShade Add-on + RenoDX DLSS 5 (`native`)** pipeline used by [`hezhixin15/DLSS5-Swapper-Chinese`](https://github.com/hezhixin15/DLSS5-Swapper-Chinese) / [`rakanki911/DLSS5-Swapper`](https://github.com/rakanki911/DLSS5-Swapper), upgraded to **ReShade 6.9.1 Full Add-on Support** and modified to **leave all stock game DLLs completely untouched** so KuroGames Launcher does not trigger file self-repair.
+
+**No proprietary NVIDIA DLLs or third-party binaries are hosted in this repository**—all open-source components are downloaded and SHA-256 verified at install time, and `nvngx_dlssnr.dll` is picked up automatically from an installed `DLSS 5 Swapper` or `local\nvngx_dlssnr.dll`.
 
 > [!CAUTION]
-> **Anti-Cheat / Account Ban Risk Warning (反作弊与封号风险提示)**
+> **Anti-Cheat / Account Risk Warning (反作弊与封号风险提示)**
 > Wuthering Waves uses Tencent **AntiCheatExpert (ACE)** kernel-level anti-cheat (`ACE-BASE.sys` / `ACE-CORE.sys`).
-> Injecting unsigned proxy DLLs (`dxgi.dll` / `winmm.dll`), loading modified `nvngx_dlssnr.dll`, and patching `nvngx_dlssg.dll` architecture checks in memory (`MfgUnlock`) carry a **real, non-zero risk of anti-cheat interception, crashes, or account ban**.
+> Injecting ReShade (`dxgi.dll`), RenoDX (`renodx-dlss5.addon64`), and `nvngx_dlssnr.dll` carries a **non-zero risk of anti-cheat interception, crashes, or account enforcement**.
 > - This project does **not** disable, tamper with, or bypass ACE.
-> - Use strictly at your own risk (preferably on a secondary test account).
+> - Use strictly at your own risk.
+
+---
+
+## Why This Approach Works Cleanly in Wuthering Waves
+
+1. **Zero Stock Game File Modifications (不替换游戏原版 DLL)**:
+   - KuroGames Launcher validates `LocalGameResources.json` on launch and automatically repairs modified files such as `Engine\Plugins\Runtime\Nvidia\DLSS\Binaries\ThirdParty\Win64\nvngx_dlss.dll`.
+   - Keeping the stock `nvngx_dlss.dll` (`310.5.0.0`) intact avoids launcher self-repair while `renodx-dlss5.addon64` + `nvngx_dlssnr.dll` (`310.8.0.0`) still runs inline DLSS 5 Neural Rendering cleanly (`inline feature 18 evaluation succeeded`, `faulted=0`).
+2. **Verified on RTX 40 Series (Ada Lovelace) + Driver 621.47**:
+   - Tested on **NVIDIA GeForce RTX 4090 Laptop GPU** (`Driver 621.47`) at 3840×2400 DX12 with native DLSS enabled.
+3. **ReShade 6.9.1 Full Add-on Support**:
+   - Upgrades the bundled ReShade 6.8.0 proxy to **ReShade 6.9.1.2251 Add-on** (`dxgi.dll`, SHA-256 verified directly from `reshade.me`).
+4. **Optional Chinese In-Game Overlay (`F8`)**:
+   - Automatically detects and deploys `dlss5-lab-overlay.addon64` if [`DLSS5-Swapper-Chinese`](https://github.com/hezhixin15/DLSS5-Swapper-Chinese) is installed.
+
+## Note on Frame Generation (关于多帧生成 / MFG)
+
+- **This verified ReShade + RenoDX DLSS 5 route uses the game's native Streamline / DLSS-G stack**: on **RTX 40 Series** you get standard **2× DLSS Frame Generation** (no 3×/4× MFG, because RenoDX does not patch `nvngx_dlssg.dll`).
+- For **higher FPS at 4K** with DLSS 5 enabled:
+  - Open the in-game ReShade / RenoDX menu (`Home`) or edit `ReShade.ini` and switch **`NRPreUpscale=1`** (runs DLSS 5 at internal DLSS render resolution before Super Resolution instead of full 3840×2400) or lower `NRResolutionScale`.
+- The earlier experimental **OptiScaler Pre-SR + RTX 40 4× MFG** script (`scripts/install_optiscaler_mfg.ps1` + `config/OptiScaler.ini`) is kept in the repository for reference, but `1_Install.bat` now defaults to the verified **ReShade 6.9.1 + RenoDX DLSS 5** pipeline.
 
 ---
 
 ## Requirements
 
-- **GPU**: NVIDIA GeForce **RTX 40 Series** (Ada Lovelace, e.g. RTX 4070 / 4080 / 4090 / 4090 Laptop 16GB)
-- **Driver**: NVIDIA Game Ready Driver **616.64+** (tested on **621.47**)
-- **Game**: Wuthering Waves PC client (DX12, native `nvngx_dlss.dll` 310.5+ and `nvngx_dlssg.dll` 310.6+)
-- **OS**: Windows 10 / 11 (64-bit)
-
-## Key Preset Highlights (`config/OptiScaler.ini`)
-
-Only 12 targeted settings are changed from upstream `NR-v0.10.17`:
-
-| Section | Setting | Purpose |
-| --- | --- | --- |
-| `[DLSSG]` | `MfgUnlock=true`, `MfgUnlocker=ada`, `AdaBlackwellKernels=true` | Enables RTX 40 Ada MFG unlocker + Blackwell (`sm_120` → `sm_89`) PTX kernel retargeting for smooth frame pacing |
-| `[DLSSG]` | `AdaMfgMaxFrames=3`, `OverrideInterpolationCount=3` | Unlocks up to **4×** MFG and applies **4×** automatically when DLSS Frame Generation is enabled in-game |
-| `[DlssNr]` | `Enabled=true`, `RunBeforeSR=true`, `Passes=1`, `Preset=2` | Enables **DLSS 5 Neural Rendering** in **Pre-SR** mode (runs before Super Resolution, much lower 4K VRAM/GPU cost) with the optimized 310.9.16 FP8 model (`Crazy Cuckoo Small FP8`) |
-| `[Hooks]` | `UseNtdllHooks=false` | Wuthering Waves / UE4 stability fix |
-| `[ProcessFilter]` | `TargetProcessName=Client-Win64-Shipping.exe` | Restricts injection strictly to the game executable—never hooks ACE helper processes or crash reporters |
-| `[Hotfix]` | `PreferDedicatedGpu=true` | Hybrid-GPU laptop safety (ensures discrete RTX 40 GPU is always selected) |
-| `[Menu]` | `ShowFps=true`, `FpsOverlayType=2` | Shows detailed FPS overlay on launch for instant verification (`PageUp` toggles, `PageDown` cycles) |
+- **GPU**: NVIDIA GeForce **RTX 40 / RTX 50 Series** (verified on RTX 4090 Laptop GPU)
+- **Driver**: NVIDIA Game Ready Driver **617.14+** (tested on **621.47**)
+- **Game**: Wuthering Waves PC client (DX12, stock `nvngx_dlss.dll` untouched)
+- **Runtime**: `nvngx_dlssnr.dll` (`310.8.0.0+`) — auto-detected from installed [`DLSS5-Swapper-Chinese`](https://github.com/hezhixin15/DLSS5-Swapper-Chinese/releases), or placed manually in `local\nvngx_dlssnr.dll`
 
 ---
 
@@ -40,35 +49,39 @@ Only 12 targeted settings are changed from upstream `NR-v0.10.17`:
 
 1. **Close Wuthering Waves completely.**
 2. Double-click **`1_Install.bat`** (or run `powershell -ExecutionPolicy Bypass -File scripts\install.ps1`).
-   - Automatically requests UAC elevation if the game is installed under `Program Files`.
-   - Auto-detects `Wuthering Waves Game\Client\Binaries\Win64` (or prompts for the path).
-   - Downloads `dlss-unlocked-standalone-NR-v0.10.17.zip` from upstream GitHub into `.cache/` (or pass `-ArchivePath` to reuse a local copy).
-   - Deploys `dxgi.dll`, `OptiScaler.ini`, `nvngx.dll_dlssnr.dll`, `nvngx_dlssnr.dll`, and `OptiScaler\` (excluding unnecessary RTX 20/30 `sr`/`rr` and Capcom `REPatch` folders) without overwriting any stock game files.
-3. Launch Wuthering Waves and in **Graphics Settings**:
-   - Enable **DLSS Super Resolution** (at 3840×2400 on 16GB VRAM, **Balanced** or **Performance** is recommended so base FPS stays ≥ 40–50 before 4× MFG).
-   - Enable **DLSS Frame Generation**.
-4. Press **`Insert`** in-game to open the OptiScaler menu and confirm:
-   - **DLSS Multi-Frame Generation (MFG)** → RTX 40 Ada unlock active, **4×**.
-   - **DLSS Neural Rendering (DLSS 5)** → **Enabled** + **RunBeforeSR (Pre-SR)**.
-5. After launching once, run **`4_Check_Log.bat`** to verify `OptiScaler.log`.
+   - Requests UAC elevation automatically if the game is under `Program Files`.
+   - Downloads & SHA-256 verifies **ReShade 6.9.1 Add-on** (`ReShade64.dll` → `dxgi.dll`) and **RenoDX DLSS 5 v6.5.3** (`renodx-dlss5.addon64`).
+   - Copies `nvngx_dlssnr.dll` and (optionally) the Chinese `F8` overlay into `Client\Binaries\Win64\`.
+   - Writes `config\ReShade.ini` only if one does not already exist (existing tuning is preserved).
+   - **Does not touch `Engine\Plugins\Runtime\Nvidia\...`** — zero stock file overwrites.
+3. Launch Wuthering Waves normally via KuroGames Launcher and enable **DLSS Super Resolution** in Graphics Settings.
+4. In-game controls:
+   - **`Home`** — Open ReShade / RenoDX DLSS 5 menu
+   - **`F6`** — Toggle DLSS 5 Neural Rendering on/off live
+   - **`F8`** — Open DLSS 5 Swapper Chinese overlay (keep `DLSS 5 Swapper` open in background)
+5. Run **`4_Check_Log.bat`** to verify `ReShade.log` shows `inline feature 18 evaluation succeeded`.
+
+---
 
 ## Utilities Included
 
-- `1_Install.bat` — Download upstream package (if not cached), deploy files, apply WuWa preset, verify install.
-- `2_Switch_Proxy_DLL.bat` — Switch proxy DLL between `dxgi.dll`, `winmm.dll`, and `version.dll` if `Insert` does not open or conflicts with overlays.
-- `3_Uninstall_Restore.bat` — One-click removal of all installed files, `OptiScaler\`, and `OptiScaler.log` to restore a 100% stock game directory.
-- `4_Check_Log.bat` — Filter `OptiScaler.log` for `DLSS FG unlocker`, `MfgUnlock`, `DLSS-NR`, warnings, and errors.
+| Script | Purpose |
+| --- | --- |
+| `1_Install.bat` | Install ReShade 6.9.1 Add-on + RenoDX DLSS 5 v6.5.3 + `nvngx_dlssnr.dll` (zero stock DLL overwrites). |
+| `2_Update_ReShade.bat` | One-click update of `Client\Binaries\Win64\dxgi.dll` to ReShade **6.9.1 Add-on** without touching add-ons or `ReShade.ini`. |
+| `3_Uninstall_Restore.bat` | Remove all deployed DLSS 5 / ReShade / legacy OptiScaler files and restore any `_DLSS5_Backup` stock files. |
+| `4_Check_Log.bat` | Filter `ReShade.log` for `[DLSS 5 Neural Rendering]` evaluation, frame contract, and telemetry lines. |
 
-## Troubleshooting
+---
 
-- **`Insert` key does nothing**: Close the game and run `2_Switch_Proxy_DLL.bat` to switch from `dxgi.dll` to `winmm.dll`.
-- **Freeze with audio still playing at 3×/4×, or `Failed to unhook DLSS: 1E7` in log**: In `OptiScaler.ini` under `[NvApi]`, set `DisableOTA=true` and/or `DisableFlipMetering=true`.
-- **High latency on 120Hz monitor with 4× MFG**: Remember 120Hz ÷ 4 = 30 FPS base render rate if capped at 120Hz; try 3× (`OverrideInterpolationCount=2`) or lower DLSS SR preset to keep base FPS responsive.
+## Pinned Upstream Components (SHA-256 Verified)
+
+- **ReShade 6.9.1 Full Add-on Support**: `ReShade_Setup_6.9.1_Addon.exe` (`bbc176d5...1f5a`) → `ReShade64.dll` (`df86e94e...852b`)
+- **RenoDX DLSS 5 Generic v6.5.3**: `renodx-dlss5_6.5.3.zip` (`553b1619...a1de`) → `renodx-dlss5.addon64` (`342341f6...0a0a`)
 
 ## Credits & Upstream Projects
 
-- [`ShyVortex/dlss-unlocked`](https://github.com/ShyVortex/dlss-unlocked) & [`ShyVortex/OptiScaler-NR-PreSR-MFG`](https://github.com/ShyVortex/OptiScaler-NR-PreSR-MFG)
-- [`optiscaler/OptiScaler`](https://github.com/optiscaler/OptiScaler)
-- [`wilsjo2/OptiScaler-DLSSNR-PreSR-Multipass`](https://github.com/wilsjo2/OptiScaler-DLSSNR-PreSR-Multipass)
-- [`Dagherbou/OptiScaler_DLSSNR`](https://github.com/Dagherbou/OptiScaler_DLSSNR)
-- [`dashdogy/RTX40MFG-Unlock`](https://github.com/dashdogy/RTX40MFG-Unlock)
+- [`hezhixin15/DLSS5-Swapper-Chinese`](https://github.com/hezhixin15/DLSS5-Swapper-Chinese) & [`rakanki911/DLSS5-Swapper`](https://github.com/rakanki911/DLSS5-Swapper)
+- [`RankFTW/rhi-repo`](https://github.com/RankFTW/rhi-repo) (RenoDX DLSS 5 Generic v6.5.3)
+- [`crosire/reshade`](https://github.com/crosire/reshade) (ReShade 6.9.1 Full Add-on Support)
+- [`ShyVortex/dlss-unlocked`](https://github.com/ShyVortex/dlss-unlocked) (Legacy experimental OptiScaler + 4× MFG reference)
