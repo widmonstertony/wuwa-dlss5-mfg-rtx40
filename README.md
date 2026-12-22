@@ -10,9 +10,15 @@
 
 ## 实机运行效果与日志实证（RTX 4090 Laptop @ 3840×2400，驱动 621.47）
 
-使用本仓库自带预设 [`config/ReShade.ini`](config/ReShade.ini)（**DLSS 5 Pre-SR、2 Passes、`NRStyle=2`**）+ [`config/RTXMFG-Universal.json`](config/RTXMFG-Universal.json)（**4× 固定多帧生成**）实机截取：
+使用本仓库自带预设 [`config/ReShade.ini`](config/ReShade.ini)（**DLSS 5 Pre-SR、2 Passes、`NRStyle=2`、`NRPass2Color=0.25`、`NRPass2Intensity=0.65`、`NRAutoMask=1`、`NRSkinStructure=0.25`**）+ [`config/RTXMFG-Universal.json`](config/RTXMFG-Universal.json)（**4× 固定多帧生成**）实机截取：
 
-![Wuthering Waves DLSS 5 Pre-SR + 4x MFG In-Game](docs/screenshots/ingame-dlss5-presr.jpg)
+**自由探索实机（DLSS 平衡 `2228×1392 → 3840×2400`，Pre-SR 2 Passes + 4× MFG，60 FPS）：**
+
+![Wuthering Waves Free-Roam DLSS 5 Balanced Pre-SR + 4x MFG](docs/screenshots/ingame-dlss5-freeroam.jpg)
+
+**剧情对话实机（Pre-SR 2 Passes + 4× MFG）：**
+
+![Wuthering Waves Dialogue DLSS 5 Pre-SR + 4x MFG](docs/screenshots/ingame-dlss5-presr.jpg)
 
 实时日志实证（`ReShade.log` + `MFG-Unlocker\RTXMFG-*.log`）—— **DLSS 5 Pre-SR 稳定渲染 19,431+ 帧（`faulted=0`，仅占 275 MiB 显存）** + **`Applied fixed multiplier: 4x`（`lastStateFrames=4`，实测 80–93 FPS 输出，`SafeMaxMultiplier=6`）**：
 
