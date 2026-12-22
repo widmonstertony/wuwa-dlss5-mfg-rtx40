@@ -1,0 +1,8 @@
+.cache/
+payload/
+*.dll
+*.zip
+*.rar
+*.7z
+*.log
+_tmp*/
