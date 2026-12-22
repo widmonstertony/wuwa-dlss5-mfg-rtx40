@@ -4,6 +4,24 @@ $script:ReShadeUrl = "https://reshade.me/downloads/ReShade_Setup_6.9.1_Addon.exe
 $script:ReShadeExeSha256 = "bbc176d567b1c4f68b91f1362fb24f3f607104a494f431d99427c2d819551f5a"
 $script:ReShade64DllSha256 = "df86e94e6ed75c8cc19866a33064ca6467e6122f8bcdb595f8d234241540852b"
 
+$script:RenoDxVersion = "6.5.3"
+$script:RenoDxZipName = "renodx-dlss5_6.5.3.zip"
+$script:RenoDxZipUrl = "https://github.com/RankFTW/rhi-repo/releases/download/renodx-dlss5-6.5.3/renodx-dlss5_6.5.3.zip"
+$script:RenoDxZipSha256 = "553b1619b9e5ddfbcb4ebc7f2f3bffff9256a48a25b988f4817f5c63f4caa1de"
+$script:RenoDxAddonSha256 = "342341f669f1d64e0c70c8593a07a2fab5075e073dfae97c331c9a6776260a0a"
+
+$script:DlssNrVersion = "310.9.16"
+$script:DlssNrZipName = "nvngx_dlssnr_310.9.16-nvidia.zip"
+$script:DlssNrZipUrl = "https://github.com/RankFTW/rhi-repo/releases/download/dlssnr-310.9.16-nvidia/nvngx_dlssnr_310.9.16-nvidia.zip"
+$script:DlssNrZipSha256 = "5277355f0578d36f2a25413d8c7ff4c6f9966cea5bad714305f23b20173e09f6"
+$script:DlssNrDllSha256 = "2bc19bc09a7b89dd44f73e2ac0108fcc586e2154bdd0830f242f4f040e28789f"
+
+$script:MfgVersion = "v1.8.1"
+$script:MfgZipName = "MFGUnlocker-v1.8.1.zip"
+$script:MfgZipUrl = "https://github.com/dashdogy/MFG-Unlocker/releases/download/v1.8.1/MFGUnlocker-v1.8.1.zip"
+$script:MfgZipSha256 = "76c935760981f9870f63d5d0295ae75d4eeb69c97ccc6bdfc32fcdfab414fd1a"
+$script:MfgDllSha256 = "9e2173a119684b0352f3390cd762905239ffcc23ad52b1011949700c5d1e8fa7"
+
 function Ensure-Admin {
     param([string]$ScriptPath, [string[]]$ForwardArgs)
     $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -70,6 +88,69 @@ function Assert-FileSha256 {
     }
 }
 
+function Get-PinnedZipFile {
+    param(
+        [string]$CacheDir,
+        [string]$ZipName,
+        [string]$Url,
+        [string]$ExpectedZipSha256,
+        [string]$ExtractSubDir,
+        [string]$TargetFileName,
+        [string]$ExpectedFileSha256,
+        [string]$Label
+    )
+    New-Item -ItemType Directory -Force -Path $CacheDir | Out-Null
+    $extractDir = Join-Path $CacheDir $ExtractSubDir
+    $existing = if (Test-Path $extractDir) {
+        Get-ChildItem -Path $extractDir -Recurse -Filter $TargetFileName -ErrorAction SilentlyContinue | Select-Object -First 1
+    } else { $null }
+
+    if ($existing) {
+        try {
+            Assert-FileSha256 -Path $existing.FullName -ExpectedSha256 $ExpectedFileSha256 -Label $Label
+            Write-Host "[Cache] Using verified $Label`: $($existing.FullName)" -ForegroundColor Green
+            return $existing.FullName
+        } catch {
+            Remove-Item -Path $existing.FullName -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    $zipPath = Join-Path $CacheDir $ZipName
+    $needDownload = $true
+    if (Test-Path $zipPath) {
+        try {
+            Assert-FileSha256 -Path $zipPath -ExpectedSha256 $ExpectedZipSha256 -Label $ZipName
+            $needDownload = $false
+            Write-Host "[Cache] Using verified archive: $zipPath" -ForegroundColor Green
+        } catch {
+            Remove-Item -Path $zipPath -Force -ErrorAction SilentlyContinue
+        }
+    }
+    if ($needDownload) {
+        Write-Host "[Download] Fetching $ZipName..." -ForegroundColor Cyan
+        & curl.exe -fL --retry 3 --connect-timeout 20 -sS -o $zipPath $Url
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zipPath)) {
+            throw "Failed to download $Url"
+        }
+        Assert-FileSha256 -Path $zipPath -ExpectedSha256 $ExpectedZipSha256 -Label $ZipName
+        Write-Host "[OK] Verified $ZipName SHA-256." -ForegroundColor Green
+    }
+
+    if (Test-Path $extractDir) { Remove-Item -Path $extractDir -Recurse -Force }
+    New-Item -ItemType Directory -Force -Path $extractDir | Out-Null
+    & tar.exe -xf $zipPath -C $extractDir
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to extract $zipPath"
+    }
+    $found = Get-ChildItem -Path $extractDir -Recurse -Filter $TargetFileName | Select-Object -First 1
+    if (-not $found) {
+        throw "$TargetFileName not found inside $ZipName"
+    }
+    Assert-FileSha256 -Path $found.FullName -ExpectedSha256 $ExpectedFileSha256 -Label $Label
+    Write-Host "[OK] Extracted and verified $Label." -ForegroundColor Green
+    return $found.FullName
+}
+
 function Get-VerifiedReShade691Dll {
     param([string]$CacheDir)
 
@@ -125,4 +206,43 @@ function Get-VerifiedReShade691Dll {
     Assert-FileSha256 -Path $cachedDll -ExpectedSha256 $script:ReShade64DllSha256 -Label "ReShade64.dll"
     Write-Host "[OK] Extracted and verified ReShade $script:ReShadeVersion Add-on (ReShade64.dll)." -ForegroundColor Green
     return $cachedDll
+}
+
+function Get-VerifiedMfgUnlockerDll {
+    param([string]$CacheDir)
+    return Get-PinnedZipFile `
+        -CacheDir $CacheDir `
+        -ZipName $script:MfgZipName `
+        -Url $script:MfgZipUrl `
+        -ExpectedZipSha256 $script:MfgZipSha256 `
+        -ExtractSubDir "mfg-$script:MfgVersion" `
+        -TargetFileName "MFGUnlocker.dll" `
+        -ExpectedFileSha256 $script:MfgDllSha256 `
+        -Label "Universal MFG Unlocker $script:MfgVersion (MFGUnlocker.dll)"
+}
+
+function Get-VerifiedRenoDxAddon {
+    param([string]$CacheDir)
+    return Get-PinnedZipFile `
+        -CacheDir $CacheDir `
+        -ZipName $script:RenoDxZipName `
+        -Url $script:RenoDxZipUrl `
+        -ExpectedZipSha256 $script:RenoDxZipSha256 `
+        -ExtractSubDir "renodx-$script:RenoDxVersion" `
+        -TargetFileName "renodx-dlss5.addon64" `
+        -ExpectedFileSha256 $script:RenoDxAddonSha256 `
+        -Label "RenoDX DLSS 5 v$script:RenoDxVersion (renodx-dlss5.addon64)"
+}
+
+function Get-VerifiedDlssNrDll {
+    param([string]$CacheDir)
+    return Get-PinnedZipFile `
+        -CacheDir $CacheDir `
+        -ZipName $script:DlssNrZipName `
+        -Url $script:DlssNrZipUrl `
+        -ExpectedZipSha256 $script:DlssNrZipSha256 `
+        -ExtractSubDir "dlssnr-$script:DlssNrVersion" `
+        -TargetFileName "nvngx_dlssnr.dll" `
+        -ExpectedFileSha256 $script:DlssNrDllSha256 `
+        -Label "NVIDIA DLSS-NR $script:DlssNrVersion (nvngx_dlssnr.dll)"
 }

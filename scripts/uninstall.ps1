@@ -18,6 +18,7 @@ $filesToRemove = @(
     "dxgi.dll",
     "winmm.dll",
     "version.dll",
+    "d3d12.dll",
     "renodx-dlss5.addon64",
     "renodx-dlss.addon64",
     "nvngx_dlssnr.dll",
@@ -41,33 +42,20 @@ Get-ChildItem -Path $targetDir -Filter "dlss5-lab-overlay*.addon64" -ErrorAction
     Write-Host "[Removed] $($_.Name)" -ForegroundColor Green
 }
 
-$optiDir = Join-Path $targetDir "OptiScaler"
-if (Test-Path $optiDir) {
-    Remove-Item -Path $optiDir -Recurse -Force
-    Write-Host "[Removed] OptiScaler\ folder" -ForegroundColor Green
-}
-
-# If DLSS 5 Swapper previously backed up stock files in _DLSS5_Backup, restore them cleanly
-$gameRoot = Split-Path (Split-Path (Split-Path $targetDir -Parent) -Parent) -Parent
-$backupDir = Join-Path $gameRoot "_DLSS5_Backup"
-$manifestPath = Join-Path $backupDir "manifest.json"
-if (Test-Path $manifestPath) {
-    try {
-        $manifest = Get-Content -Path $manifestPath -Raw | ConvertFrom-Json
-        foreach ($rep in $manifest.replaced) {
-            $orig = Join-Path $backupDir (Join-Path $manifest.backupPrefix $rep.rel)
-            $dest = Join-Path $gameRoot $rep.rel
-            if (Test-Path $orig) {
-                Copy-Item -Path $orig -Destination $dest -Force
-                Write-Host "[Restored] $($rep.rel) (v$($rep.oldVersion))" -ForegroundColor Green
-            }
-        }
-        Remove-Item -Path $backupDir -Recurse -Force
-        Write-Host "[Removed] _DLSS5_Backup\ folder" -ForegroundColor Green
-    } catch {
-        Write-Host "[WARNING] Could not auto-restore _DLSS5_Backup: $_" -ForegroundColor Yellow
+foreach ($dirName in @("MFG-Unlocker", "OptiScaler")) {
+    $d = Join-Path $targetDir $dirName
+    if (Test-Path $d) {
+        Remove-Item -Path $d -Recurse -Force
+        Write-Host "[Removed] $dirName\ folder" -ForegroundColor Green
     }
 }
 
+$gameRoot = Split-Path (Split-Path (Split-Path $targetDir -Parent) -Parent) -Parent
+$backupDir = Join-Path $gameRoot "_DLSS5_Backup"
+if (Test-Path $backupDir) {
+    Remove-Item -Path $backupDir -Recurse -Force
+    Write-Host "[Removed] _DLSS5_Backup\ folder" -ForegroundColor Green
+}
+
 Write-Host ""
-Write-Host "[DONE] Wuthering Waves restored to stock state!" -ForegroundColor Green
+Write-Host "[DONE] Wuthering Waves restored to 100% stock state!" -ForegroundColor Green
