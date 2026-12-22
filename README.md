@@ -13,6 +13,18 @@ All components are downloaded directly from official pinned upstream releases wi
 
 ---
 
+## Verified In-Game Proof (RTX 4090 Laptop @ 3840×2400, Driver 621.47)
+
+Captured live running the exact preset shipped in [`config/ReShade.ini`](config/ReShade.ini) (**DLSS 5 Pre-SR, 2 Passes, `NRStyle=2`**) + [`config/RTXMFG-Universal.json`](config/RTXMFG-Universal.json) (**4× Fixed MFG**):
+
+![Wuthering Waves DLSS 5 Pre-SR + 4x MFG In-Game](docs/screenshots/ingame-dlss5-presr.jpg)
+
+Live log verification (`ReShade.log` + `MFG-Unlocker\RTXMFG-*.log`) — **19,431+ frames evaluated (`faulted=0`, 275 MiB NR VRAM)** + **`Applied fixed multiplier: 4x` (`lastStateFrames=4`, 80–93 FPS output, `SafeMaxMultiplier=6`)**:
+
+![Verified DLSS 5 Pre-SR and 4x MFG Telemetry](docs/screenshots/verified-telemetry.png)
+
+---
+
 ## Architecture (Standalone, Zero Stock DLL Overwrite)
 
 | File in `Client\Binaries\Win64\` | Component | Role |
