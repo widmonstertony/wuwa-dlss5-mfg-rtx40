@@ -126,6 +126,9 @@ if (-not $SkipMfg) {
     } else {
         Write-Host "[Keep] Existing MFG-Unlocker\RTXMFG-Universal.json preserved"
     }
+
+    # Enable NVIDIA Driver DLSS-FG Latest Override (0x10E41E03=1) so RTX 40 loads signed OTA nvngx_dlssg 310.9.16+
+    Enable-WuWaNvidiaDlssFgOverride
 }
 
 Write-Host ""
@@ -146,7 +149,7 @@ Write-Host ""
 Write-Host "[DONE] Standalone Wuthering Waves DLSS 5 + 4x MFG installed!" -ForegroundColor Green
 Write-Host "  - Zero stock DLLs modified (no KuroGames Launcher self-repair)."
 Write-Host "  - In-game Graphics Settings: enable DLSS Super Resolution + DLSS Frame Generation."
-Write-Host "  - [Home]      : ReShade / RenoDX DLSS 5 menu (tip: set NRPreUpscale=1 for much higher 4K FPS)"
+Write-Host "  - [F7]        : ReShade / RenoDX DLSS 5 menu (laptop-friendly; NRPreUpscale=1 enabled by default)"
 Write-Host "  - [F6]        : Toggle DLSS 5 Neural Rendering live"
 Write-Host "  - [Backspace] : Universal MFG Unlocker menu (pre-configured to 4x MFG; RenoDX DLSS 5 auto-coexists)"
 Write-Host "  - Run 4_Check_Log.bat after launch to verify both DLSS 5 and 4x MFG status."

@@ -246,3 +246,89 @@ function Get-VerifiedDlssNrDll {
         -ExpectedFileSha256 $script:DlssNrDllSha256 `
         -Label "NVIDIA DLSS-NR $script:DlssNrVersion (nvngx_dlssnr.dll)"
 }
+
+function Enable-WuWaNvidiaDlssFgOverride {
+    # Enables NVIDIA Driver DRS setting 0x10E41E03 ("Enable DLSS-FG override" = 1 / Latest)
+    # on the "Wuthering Waves" profile so NVIDIA loads signed OTA nvngx_dlssg 310.9.16+
+    # instead of the game's bundled 310.6.0.0 (required for RTX 40 4x MFG without overwriting stock DLLs).
+    $code = @'
+using System;
+using System.Runtime.InteropServices;
+
+public class WuWaNvDrsHelper {
+    [DllImport("nvapi64.dll", EntryPoint = "nvapi_QueryInterface", CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr QueryInterface(uint id);
+
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int InitDel();
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int CreateSessionDel(out IntPtr session);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int DestroySessionDel(IntPtr session);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int LoadSettingsDel(IntPtr session);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int SaveSettingsDel(IntPtr session);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int FindProfileByNameDel(IntPtr session, [MarshalAs(UnmanagedType.LPWStr)] string profileName, out IntPtr profile);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int SetSettingDel(IntPtr session, IntPtr profile, ref NVDRS_SETTING setting);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct NVDRS_SETTING {
+        public uint version;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 2048)] public string settingName;
+        public uint settingId;
+        public uint settingType;
+        public uint settingLocation;
+        public uint isCurrentPredefined;
+        public uint isPredefinedValid;
+        public uint predefinedDword;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 4096)] public byte[] predefinedPad;
+        public uint currentDword;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 4096)] public byte[] currentPad;
+    }
+
+    private static T GetFn<T>(uint id) where T : class {
+        IntPtr p = QueryInterface(id);
+        if (p == IntPtr.Zero) throw new Exception("Missing NVAPI id 0x" + id.ToString("X"));
+        return (T)(object)Marshal.GetDelegateForFunctionPointer(p, typeof(T));
+    }
+
+    public static bool EnableDlssFgLatest(string profileName) {
+        if (GetFn<InitDel>(0x0150E828)() != 0) return false;
+        var createSession = GetFn<CreateSessionDel>(0x0694D52E);
+        var destroySession = GetFn<DestroySessionDel>(0xDAD9CFF8);
+        var loadSettings = GetFn<LoadSettingsDel>(0x375DBD6B);
+        var saveSettings = GetFn<SaveSettingsDel>(0xFCBC7E14);
+        var findProfile = GetFn<FindProfileByNameDel>(0x7E4A9A0B);
+        var setSetting = GetFn<SetSettingDel>(0x577DD202);
+
+        IntPtr session;
+        if (createSession(out session) != 0) return false;
+        try {
+            if (loadSettings(session) != 0) return false;
+            IntPtr profile;
+            if (findProfile(session, profileName, out profile) != 0) return false;
+            var s = new NVDRS_SETTING();
+            s.version = (uint)(Marshal.SizeOf(typeof(NVDRS_SETTING)) | (1 << 16));
+            s.settingId = 0x10E41E03; // Enable DLSS-FG override (Latest)
+            s.settingType = 0;
+            s.predefinedPad = new byte[4096];
+            s.currentPad = new byte[4096];
+            s.currentDword = 1;
+            return setSetting(session, profile, ref s) == 0 && saveSettings(session) == 0;
+        } finally {
+            destroySession(session);
+        }
+    }
+}
+'@
+    try {
+        if (-not ("WuWaNvDrsHelper" -as [type])) {
+            Add-Type -TypeDefinition $code
+        }
+        $ok = [WuWaNvDrsHelper]::EnableDlssFgLatest("Wuthering Waves")
+        if ($ok) {
+            Write-Host "[NVIDIA DRS] Enabled DLSS-FG Override = Latest (0x10E41E03=1) on Wuthering Waves profile." -ForegroundColor Green
+            Write-Host "             Driver will load signed OTA nvngx_dlssg 310.9.16+ (unlocks RTX 40 4x MFG without touching stock DLLs)." -ForegroundColor Green
+        } else {
+            Write-Host "[WARNING] Could not set NVIDIA DRS 0x10E41E03 automatically. Enable 'DLSS Override - Frame Generation: Latest' in NVIDIA App." -ForegroundColor Yellow
+        }
+    } catch {
+        Write-Host "[WARNING] NVIDIA DRS call skipped ($_). Enable 'DLSS Override - Frame Generation: Latest' in NVIDIA App." -ForegroundColor Yellow
+    }
+}

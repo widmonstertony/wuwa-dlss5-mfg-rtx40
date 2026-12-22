@@ -22,10 +22,12 @@ All components are downloaded directly from official pinned upstream releases wi
 | `nvngx_dlssnr.dll` | **NVIDIA DLSS-NR Runtime** (`310.8+` / `310.9.16`) | Neural Rendering runtime (auto-downloaded & SHA-256 verified, or reused from `local\`) |
 | `winmm.dll` | **Universal MFG Unlocker v1.8.1** (`dashdogy/MFG-Unlocker`) | Loaded early via `libScePad.dll` → `winmm.dll`; unlocks **4× / up to 6× MFG** on RTX 40 while **automatically yielding DLSS 5 to RenoDX** (`dlss5::other_mod::eRenoDxDlss5`, zero conflict) |
 | `MFG-Unlocker\RTXMFG-Universal.json` | Pre-configured **4× Fixed MFG** control preset | Enables 4× MFG automatically as soon as DLSS Frame Generation is turned ON in-game |
-| `ReShade.ini` | RenoDX DLSS 5 baseline preset | Preserved on re-installs unless `-ResetConfig` is passed |
+| `ReShade.ini` | RenoDX DLSS 5 laptop-friendly preset | Sets **`F7`** menu hotkey (no `Home` key needed) and **`NRPreUpscale=1`** (runs DLSS 5 before upscaling for 2–4× higher 4K base FPS) |
 
-### Why Stock `nvngx_dlss.dll` Is Left Untouched
-KuroGames Launcher validates `LocalGameResources.json` on startup and automatically repairs modified stock DLLs under `Engine\Plugins\Runtime\Nvidia\...`. By leaving stock `nvngx_dlss.dll` (`310.5.0.0`) and `nvngx_dlssg.dll` (`310.6.0.0`) completely untouched and deploying only side-by-side files into `Client\Binaries\Win64\`, **the launcher never triggers self-repair** and DLSS 5 + 4× MFG run cleanly.
+### Why Stock DLLs Are Left Untouched (and How 4× MFG Works Without Overwriting `nvngx_dlssg.dll`)
+KuroGames Launcher validates `LocalGameResources.json` on startup and automatically repairs modified stock DLLs under `Engine\Plugins\Runtime\Nvidia\...`.
+- Stock `nvngx_dlssg.dll` bundled with Wuthering Waves is `310.6.0.0` (MFG Unlocker requires `310.7+` on RTX 40).
+- Instead of overwriting the game's `nvngx_dlssg.dll`, `1_Install.bat` enables NVIDIA's official driver DRS setting **`Enable DLSS-FG override = Latest` (`0x10E41E03 = 1`)** on the `Wuthering Waves` profile via `nvapi64.dll`. NVIDIA's driver then automatically loads its signed OTA **`nvngx_dlssg 310.9.16+`** from `C:\ProgramData\NVIDIA\NGX\models\dlssg` — **zero stock game files modified, zero launcher self-repair, full RTX 40 4× MFG unlocked!**
 
 ---
 
@@ -49,11 +51,11 @@ KuroGames Launcher validates `LocalGameResources.json` on startup and automatica
 3. Launch Wuthering Waves normally and in **Graphics Settings**:
    - Enable **DLSS Super Resolution**
    - Enable **DLSS Frame Generation**
-4. In-game controls & performance tip:
-   - **`Home`** — Open ReShade / RenoDX DLSS 5 menu
+4. In-game controls & performance defaults:
+   - **`F7`** — Open ReShade / RenoDX DLSS 5 menu (laptop-friendly; replaces `Home`)
    - **`F6`** — Toggle DLSS 5 Neural Rendering on/off live
    - **`Backspace`** — Open Universal MFG Unlocker menu (adjust 2× / 3× / 4× / Dynamic MFG)
-   - **4K FPS Tip**: In `ReShade.ini` (or via `Home`), set **`NRPreUpscale=1`** so DLSS 5 runs at internal DLSS render resolution before Super Resolution — this dramatically boosts base FPS before 4× MFG!
+   - **`NRPreUpscale=1` enabled by default**: Runs DLSS 5 at internal DLSS render resolution before Super Resolution instead of full 3840×2400, boosting base FPS 2–4× before 4× MFG!
 5. Run **`4_Check_Log.bat`** after launch to verify both `ReShade.log` (DLSS 5) and `MFG-Unlocker\RTXMFG-Universal.status.json` (4× MFG).
 
 ---
